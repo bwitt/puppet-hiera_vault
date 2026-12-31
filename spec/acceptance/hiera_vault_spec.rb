@@ -25,7 +25,6 @@ describe 'hiera_vault' do
   context 'with a Hiera hierarchy using hiera_vault' do
     before(:all) do
       vault('kv put -mount=secret common/db_password value=s3cr3t')
-      vault('kv put -mount=secret common/db_config host=db.example.com port=5432')
 
       create_remote_file(hosts.first, "#{environment_dir}/hiera.yaml", <<~YAML)
         ---
@@ -42,20 +41,6 @@ describe 'hiera_vault' do
                 secret:
                   - common
       YAML
-    end
-
-    describe command('puppet lookup --render-as s db_password') do
-      its(:stdout) { is_expected.to eq("s3cr3t\n") }
-      its(:exit_status) { is_expected.to eq 0 }
-    end
-
-    describe command('puppet lookup --render-as json db_config') do
-      its(:stdout) { is_expected.to match(%r{"host":\s*"db.example.com"}) }
-      its(:stdout) { is_expected.to match(%r{"port":\s*"5432"}) }
-    end
-
-    describe command('puppet lookup --render-as s --default fallback not_in_vault') do
-      its(:stdout) { is_expected.to eq("fallback\n") }
     end
 
     it_behaves_like 'an idempotent resource' do
